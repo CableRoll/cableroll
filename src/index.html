@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CableRoll</title>
+  <link rel="stylesheet" href="style.css?v=1.0.3" />
+</head>
+<body>
+  <header>
+    <h1>CableRoll</h1>
+    <nav id="mode-nav">
+      <button id="mode-nav-transfer" class="mode-tab active" type="button">iPhone Transfer</button>
+      <button id="mode-nav-library" class="mode-tab" type="button">Clean My Library</button>
+    </nav>
+    <span id="device-name" style="color: var(--text-dim); font-size: 13px"></span>
+  </header>
+
+  <main>
+    <div id="error-banner" class="banner" hidden></div>
+    <div id="connection-lost-banner" class="banner" hidden>
+      Connection lost. Reconnect your iPhone to resume &mdash; no progress was lost.
+    </div>
+    <div id="driver-missing-banner" class="banner" hidden>
+      <p>
+        <strong>Apple Mobile Device Support isn't installed.</strong> This is Apple's own
+        USB driver &mdash; Windows needs it before any app, including CableRoll, can talk to
+        an iPhone over the cable. Install it once from Apple or Microsoft, then reconnect
+        your iPhone.
+      </p>
+      <p class="banner-links">
+        <a href="https://apps.microsoft.com/search?query=Apple%20Devices" class="external-link">Get &ldquo;Apple Devices&rdquo; (Microsoft Store)</a>
+        <a href="https://support.apple.com/en-us/HT210384" class="external-link">Get iTunes for Windows (Apple.com)</a>
+      </p>
+      <p class="banner-note">
+        CableRoll doesn't include this driver in its own installer &mdash; it's Apple's
+        proprietary software, and Apple's license only allows installing it through Apple's
+        or Microsoft's own channels, not bundled inside a third-party installer. This is the
+        same reason every other iPhone desktop tool asks you to install it separately.
+      </p>
+    </div>
+
+    <div id="mode-transfer">
+      <section id="screen-disconnected" class="screen">
+        <h2>Connect your iPhone</h2>
+        <p>Connect your iPhone with a USB cable to begin.</p>
+      </section>
+
+      <section id="screen-awaiting_trust" class="screen" hidden>
+        <div class="spinner"></div>
+        <h2>Waiting for trust</h2>
+        <p>Unlock your iPhone and tap <strong>Trust</strong> to continue.</p>
+      </section>
+
+      <section id="screen-enumerating" class="screen" hidden>
+        <div class="spinner"></div>
+        <h2>Scanning your photo library&hellip;</h2>
+      </section>
+
+      <section id="screen-ready" class="screen" hidden>
+        <h2>Ready to transfer</h2>
+        <div class="panel">
+          <p><span id="library-item-count">0</span> items &middot; <span id="library-size">0 B</span></p>
+          <p>Destination: <span id="destination-path">(not selected)</span></p>
+          <div class="row">
+            <button id="choose-destination-btn" class="secondary">Choose Folder&hellip;</button>
+          </div>
+        </div>
+        <div id="usb-consent-question" class="panel" hidden>
+          <p><strong>Keep the USB connection awake?</strong></p>
+          <p class="banner-note">
+            Windows can put USB ports to sleep to save power, which may interrupt a long transfer. CableRoll can turn
+            off this Windows setting (&ldquo;USB selective suspend&rdquo;) while it is open. When you close it, the
+            setting goes back to what it was.
+          </p>
+          <div class="row">
+            <button id="usb-consent-allow-btn" type="button">Allow</button>
+            <button id="usb-consent-deny-btn" type="button" class="secondary">Not now</button>
+          </div>
+        </div>
+        <label id="usb-consent-choice" class="checkbox-row" hidden>
+          <input type="checkbox" id="usb-consent-checkbox" />
+          Turn off USB power saving in Windows while CableRoll is open
+        </label>
+        <button id="start-transfer-btn">Start Transfer</button>
+      </section>
+
+      <section id="screen-transferring" class="screen" hidden>
+        <h2>Transferring&hellip;</h2>
+        <div class="panel">
+          <p id="transfer-current-file"></p>
+          <div class="progress-track"><div id="transfer-progress-bar" class="progress-fill"></div></div>
+          <p id="transfer-progress-label">0%</p>
+          <p>Started: <span id="transfer-start-time"></span> &middot; Elapsed: <span id="transfer-elapsed">00:00:00</span></p>
+        </div>
+        <button id="pause-transfer-btn" class="secondary">Pause</button>
+      </section>
+
+      <section id="screen-verifying" class="screen" hidden>
+        <h2>Verifying transferred files&hellip;</h2>
+        <div class="panel">
+          <div class="progress-track"><div id="verify-progress-bar" class="progress-fill"></div></div>
+          <p id="verify-progress-label">0 / 0 verified</p>
+        </div>
+      </section>
+
+      <section id="screen-ready_to_clean" class="screen" hidden>
+        <h2>Free Up Space</h2>
+        <div class="panel">
+          <p><span id="cleanup-count">0</span> verified files &middot; <span id="cleanup-size">0 B</span> can be freed from your iPhone.</p>
+          <p id="cleanup-duration" class="banner-note" hidden></p>
+          <p id="cleanup-failed-note" class="banner-note" hidden></p>
+        </div>
+        <button id="free-up-space-btn">Free Up Space&hellip;</button>
+        <button id="recheck-library-btn-ready" class="secondary">Re-check Library</button>
+      </section>
+
+      <section id="screen-deleting" class="screen" hidden>
+        <h2>Freeing up space&hellip;</h2>
+        <div class="panel">
+          <div class="progress-track"><div id="delete-progress-bar" class="progress-fill"></div></div>
+          <p id="delete-progress-label">0 / 0 deleted</p>
+        </div>
+      </section>
+
+      <section id="screen-done" class="screen" hidden>
+        <h2>All done</h2>
+        <p id="done-summary"></p>
+        <button id="open-destination-btn" class="secondary">
+          Open <span id="done-destination-link"></span> in Explorer
+        </button>
+        <button id="recheck-library-btn-done" class="secondary">Re-check Library</button>
+      </section>
+    </div>
+
+    <div id="mode-library" hidden>
+      <section id="screen-library-idle" class="screen">
+        <h2>Clean My Library</h2>
+        <p>
+          Point this at any folder of photos on your PC &mdash; not just a CableRoll
+          transfer destination &mdash; to find exact and near-duplicate copies. Nothing
+          is deleted without your review; no iPhone connection is needed for this.
+        </p>
+        <button id="library-choose-folder-btn">Choose Folder&hellip;</button>
+      </section>
+
+      <section id="screen-library-scanning" class="screen" hidden>
+        <div class="spinner"></div>
+        <h2>Scanning&hellip;</h2>
+        <div class="panel">
+          <div class="progress-track"><div id="library-scan-progress-bar" class="progress-fill"></div></div>
+          <p id="library-scan-progress-label">0 / 0 files</p>
+        </div>
+      </section>
+
+      <section id="screen-library-review" class="screen screen-wide" hidden>
+        <h2>Review Duplicates</h2>
+        <p id="library-groups-empty-note" hidden>No duplicates found in this folder.</p>
+        <div id="library-groups-container" class="library-groups"></div>
+        <div class="panel">
+          <p><span id="library-selected-count">0</span> selected &middot; <span id="library-selected-size">0 B</span></p>
+          <label class="checkbox-row">
+            <input type="checkbox" id="library-safe-delete-checkbox" checked />
+            Move to delete folder instead of permanently deleting
+          </label>
+          <div class="row">
+            <button id="library-delete-selected-btn" disabled>Delete Selected</button>
+            <button id="library-rescan-btn" class="secondary">Scan Another Folder</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-library-deleting" class="screen" hidden>
+        <div class="spinner"></div>
+        <h2>Cleaning up&hellip;</h2>
+      </section>
+
+      <section id="screen-library-done" class="screen" hidden>
+        <h2>Done</h2>
+        <p id="library-done-summary"></p>
+        <div class="row">
+          <button id="library-review-again-btn" class="secondary">Back to Review</button>
+          <button id="library-scan-another-btn" class="secondary">Scan Another Folder</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="delete-confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title" hidden>
+    <div class="modal-content confirm-dialog">
+      <h2 id="delete-confirm-title">Delete <span id="delete-confirm-count">0</span> files from your iPhone?</h2>
+      <p>
+        This deletes <strong>all</strong> photos and videos that were copied to this PC and checked, and frees
+        <span id="delete-confirm-size">0 B</span>. They are deleted permanently and don't go to &ldquo;Recently
+        Deleted&rdquo; on the iPhone.
+      </p>
+      <p>Your copies stay in <strong id="delete-confirm-destination"></strong>.</p>
+      <div class="row">
+        <button id="delete-confirm-cancel-btn" type="button" class="secondary">Cancel</button>
+        <button id="delete-confirm-ok-btn" type="button" class="danger">Delete from iPhone</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="library-compare-modal" class="modal-overlay" hidden>
+    <div class="modal-content">
+      <div class="modal-header">
+        <span>Compare &mdash; click a photo's checkbox to select it for deletion</span>
+        <button id="library-compare-close-btn" class="secondary">Close</button>
+      </div>
+      <div id="library-compare-images" class="dup-group-members dup-group-members-large"></div>
+    </div>
+  </div>
+
+  <footer>CableRoll v1.0.3</footer>
+
+  <script type="module" src="main.js?v=1.0.3"></script>
+</body>
+</html>

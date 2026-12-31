@@ -1,6 +1,6 @@
 # Functions for build-installer.ps1 and build-store.ps1.
 
-$tauriCli = "2.11.4"
+$tauriCli = "2.13.1"
 
 function Get-AppVersion([string]$Repo) {
     (Get-Content (Join-Path $Repo "src-tauri\tauri.conf.json") -Raw | ConvertFrom-Json).version
